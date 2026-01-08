@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premium CRM</title>
+    <style>
+        :root { --red: #ff453a; --yellow: #ffd60a; --green: #32d74b; --blue: #0a84ff; --bg: #000; --card: #1c1c1e; }
+        body { font-family: -apple-system, sans-serif; background: var(--bg); color: #fff; margin: 0; padding: 15px; }
+        .container { max-width: 500px; margin: auto; }
+        input, textarea { width: 100%; padding: 14px; background: #2c2c2e; border: none; color: #fff; border-radius: 12px; box-sizing: border-box; margin-bottom: 12px; }
+        .glass-card { background: var(--card); padding: 20px; border-radius: 20px; margin-bottom: 20px; border: 1px solid #333; }
+        .search-bar { position: sticky; top: 0; padding: 10px 0; background: var(--bg); z-index: 100; }
+        .search-input { border: 2px solid var(--blue); border-radius: 15px; background: #1c1c1e; }
+        .result-item { background: var(--card); padding: 15px; border-radius: 16px; margin-bottom: 12px; border-left: 6px solid; }
+        .btn-save { width: 100%; padding: 16px; background: var(--blue); color: #fff; border-radius: 14px; border: none; font-weight: bold; }
+        #loading { display: none; text-align: center; color: var(--yellow); padding: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="search-bar">
+        <input type="text" id="searchInput" class="search-input" placeholder="ဒီမှာ နာမည်ရိုက်ရှာပါ..." oninput="handleSearch()">
+    </div>
+
+    <div id="searchResults"></div>
+
+    <div class="glass-card">
+        <h3 style="margin-top:0;">New Record</h3>
+        <input type="text" id="custName" placeholder="Customer Name">
+        <div style="display:flex; gap:10px; margin-bottom:15px;">
+            <label><input type="radio" name="level" value="red"> <span style="color:var(--red)">Red</span></label>
+            <label><input type="radio" name="level" value="yellow"> <span style="color:var(--yellow)">Yellow</span></label>
+            <label><input type="radio" name="level" value="green" checked> <span style="color:var(--green)">Green</span></label>
+        </div>
+        <div id="issueWrapper">
+            <input type="text" class="issue-in" placeholder="Issue">
+            <textarea class="sol-in" rows="2" placeholder="Solution"></textarea>
+        </div>
+        <div style="display:flex; gap:10px;">
+            <input type="text" id="orderVal" placeholder="Order">
+            <input type="text" id="changeVal" placeholder="Change">
+        </div>
+        <button id="saveBtn" class="btn-save" onclick="handleSave()">Save to Cloud</button>
+        <div id="loading">Saving...</div>
+    </div>
+</div>
+
+<script>
+    const WEB_URL = "https://script.google.com/macros/s/AKfycbwv2lj4gVikGzXNJrymgy_zeGafVyakI7frRtb1FF34u2Uk7aEPSWZwUmObwCAn-3bBxA/exec";
+
+    async function handleSave() {
+        const name = document.getElementById('custName').value.trim();
+        if(!name) return alert("Name required!");
+        document.getElementById('saveBtn').style.display = 'none';
+        document.getElementById('loading').style.display = 'block';
+
+        const payload = { action: "save", data: { name, level: document.querySelector('input[name="level"]:checked').value, issueArray: [{prob: document.querySelector('.issue-in').value, ans: document.querySelector('.sol-in').value}], order: document.getElementById('orderVal').value, change: document.getElementById('changeVal').value } };
+        await fetch(WEB_URL, { method: "POST", mode: "no-cors", body: JSON.stringify(payload) });
+        alert("Saved!"); location.reload();
+    }
+
+    async function handleSearch() {
+        const key = document.getElementById('searchInput').value.trim();
+        const resDiv = document.getElementById('searchResults');
+        if(key.length < 1) { resDiv.innerHTML = ""; return; }
+
+        try {
+            // ရှာဖွေမှုကို GET Method ဖြင့် ပြောင်းခေါ်ခြင်း (ပိုသေချာသည်)
+            const resp = await fetch(`${WEB_URL}?action=search&name=${encodeURIComponent(key)}`);
+            const results = await resp.json();
+            
+            resDiv.innerHTML = "";
+            results.forEach(res => {
+                const colorMap = { red: '#ff453a', yellow: '#ffd60a', green: '#32d74b' };
+                const div = document.createElement('div');
+                div.className = "result-item";
+                div.style.borderColor = colorMap[res.level];
+                div.innerHTML = `<b style="color:${colorMap[res.level]}">${res.name}</b><br><small>Order: ${res.order}</small><br><p>${res.issueArray.map(i=>i.prob+' -> '+i.ans).join('<br>')}</p>`;
+                resDiv.appendChild(div);
+            });
+        } catch(e) { console.log("Search error"); }
+    }
+</script>
+</body>
+</html>
